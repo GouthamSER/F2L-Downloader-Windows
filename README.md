@@ -1,6 +1,6 @@
 # F2L Downloader — Windows
 
-Desktop port of the F2L Downloader Android app (v3.9.0). Same logic, same teal/cyan look and logo, native Windows `.exe`.
+Desktop port of the F2L Downloader Android app (v3.10.0). Same logic, same teal/cyan look and logo, native Windows `.exe`.
 
 ## Screenshots
 

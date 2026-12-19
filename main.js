@@ -28,6 +28,7 @@ const DEFAULT_SETTINGS = () => ({
   notifications: true,
   theme: 'dark',
   autoUpdateCheck: true,
+  lastUpdateCheck: 0,
   btEnabled: true,
   ytQuality: '1080',
   speedLimitKBps: 0,
@@ -484,21 +485,76 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
+function isNewer(tag, cur) {
+  const parts = x => (String(x).match(/\d+/g) || []).map(Number);
+  const a = parts(tag), b = parts(cur);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) return x > y; }
+  return false;
+}
+const IS_PORTABLE = () => !!process.env.PORTABLE_EXECUTABLE_FILE;
+function pickAsset(assets) {
+  const exes = (assets || []).filter(x => /\.exe$/i.test(x.name));
+  const want = IS_PORTABLE() ? /portable/i : /setup/i;
+  return exes.find(x => want.test(x.name)) || exes[0] || null;
+}
 async function checkUpdate() {
   try {
     const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': `F2LDownloaderDesktop/${VERSION}` } });
-    if (r.status === 404) return { state: 'error', message: 'No release published yet' };
-    if (!r.ok) return { state: 'error', message: `Update server error (HTTP ${r.status})` };
+    settings.lastUpdateCheck = Date.now(); saveSoon();
+    const stamp = settings.lastUpdateCheck;
+    if (r.status === 404) return { state: 'error', message: 'No release published yet', checkedAt: stamp };
+    if (!r.ok) return { state: 'error', message: `Update server error (HTTP ${r.status})`, checkedAt: stamp };
     const j = await r.json();
     const tag = String(j.tag_name || '');
-    const parts = s => (s.match(/\d+/g) || []).map(Number);
-    const a = parts(tag), b = parts(VERSION);
-    let newer = false;
-    for (let i = 0; i < Math.max(a.length, b.length); i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) { newer = x > y; break; } }
-    if (!tag || !newer) return { state: 'uptodate' };
-    const exe = (j.assets || []).find(x => /\.exe$/i.test(x.name));
-    return { state: 'available', version: tag.replace(/^v/i, ''), notes: (j.body || '').trim(), url: (exe && exe.browser_download_url) || j.html_url };
+    if (!tag || !isNewer(tag, VERSION)) return { state: 'uptodate', version: VERSION, checkedAt: stamp };
+    const exe = pickAsset(j.assets);
+    updateAsset = exe ? { url: exe.browser_download_url, name: exe.name, size: exe.size || 0 } : null;
+    return {
+      state: 'available', version: tag.replace(/^v/i, ''), notes: (j.body || '').trim(), page: j.html_url,
+      url: (exe && exe.browser_download_url) || j.html_url, size: exe ? exe.size || 0 : 0, name: exe ? exe.name : '',
+      portable: IS_PORTABLE(), published: j.published_at || '', checkedAt: stamp
+    };
   } catch (e) { return { state: 'error', message: engine.friendly(e) }; }
+}
+
+let updateAsset = null, updating = false;
+const sendUpd = p => { try { if (win && !win.isDestroyed()) win.webContents.send('update-progress', p); } catch { /* ignore */ } };
+async function downloadUpdate() {
+  if (updating) return { ok: false, message: 'Already downloading' };
+  if (!updateAsset) return { ok: false, message: 'Check for updates first' };
+  if (!/^https:\/\//i.test(updateAsset.url)) return { ok: false, message: 'Bad update URL' };
+  updating = true;
+  const dir = path.join(app.getPath('userData'), 'updates');
+  const dest = path.join(dir, path.basename(updateAsset.name));
+  const tmp = dest + '.part';
+  try {
+    await fsp.rm(dir, { recursive: true, force: true });
+    await fsp.mkdir(dir, { recursive: true });
+    const r = await fetch(updateAsset.url, { headers: { 'User-Agent': `F2LDownloaderDesktop/${VERSION}` }, redirect: 'follow' });
+    if (!r.ok || !r.body) throw new Error(`Download failed (HTTP ${r.status})`);
+    const total = +r.headers.get('content-length') || updateAsset.size || 0;
+    const out = fs.createWriteStream(tmp);
+    let got = 0, last = 0;
+    for await (const chunk of r.body) {
+      if (!out.write(chunk)) await new Promise(res => out.once('drain', res));
+      got += chunk.length;
+      const now = Date.now();
+      if (now - last > 150) { last = now; sendUpd({ got, total }); }
+    }
+    await new Promise((res, rej) => { out.on('error', rej); out.end(res); });
+    if (total && got !== total) throw new Error('Incomplete download — try again');
+    await fsp.rename(tmp, dest);
+    sendUpd({ got, total, done: true });
+    if (IS_PORTABLE()) { shell.showItemInFolder(dest); return { ok: true, portable: true, path: dest }; }
+    const { spawn } = require('child_process');
+    const c = spawn(dest, [], { detached: true, stdio: 'ignore' });
+    c.on('error', () => {}); c.unref();
+    setTimeout(() => app.quit(), 800);
+    return { ok: true, path: dest };
+  } catch (e) {
+    await fsp.rm(tmp, { force: true }).catch(() => {});
+    return { ok: false, message: engine.friendly(e) };
+  } finally { updating = false; }
 }
 
 async function checkWritable(dir) {
@@ -620,6 +676,8 @@ function registerIpc() {
   handle('ytIs', u => yt.isYoutube(u));
   handle('clipboard', () => engine.extractUrls(clipboard.readText() || ''));
   handle('checkUpdate', () => checkUpdate());
+  handle('downloadUpdate', () => downloadUpdate());
+  handle('lastUpdateCheck', () => settings.lastUpdateCheck || 0);
   handle('openExternal', u => { if (/^https:\/\//i.test(u)) shell.openExternal(u); });
 }
 

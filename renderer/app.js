@@ -310,16 +310,47 @@ $('#setAuto').onchange = e => save({ autoResume: e.target.checked });
 $('#setNotif').onchange = e => save({ notifications: e.target.checked });
 $('#setTheme').onchange = e => save({ theme: e.target.checked ? 'light' : 'dark' });
 $('#setUpd').onchange = e => save({ autoUpdateCheck: e.target.checked });
+const fmtMB = b => b > 0 ? (b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b / 1048576).toFixed(1) + ' MB') : '';
+const ago = t => { if (!t) return 'never'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : new Date(t).toLocaleDateString(); };
+let updInfo = null, updBusy = false;
+function updDone(r, manual) {
+  $('#updMsg').textContent = (r.state === 'available' ? `Version ${r.version} available` : r.state === 'uptodate' ? 'You are on the latest version.' : r.message) + (r.checkedAt ? ` · Last checked ${ago(r.checkedAt)}` : '');
+}
 async function doUpdate(manual) {
   if (manual) $('#updMsg').textContent = 'Checking…';
   const r = await window.f2l.checkUpdate();
-  if (r.state === 'available') {
-    $('#updMsg').textContent = `Version ${r.version} available`;
-    toast(`Update ${r.version} available — opening download page`);
-    if (manual) window.f2l.openExternal(r.url);
-  } else if (r.state === 'uptodate') { if (manual) $('#updMsg').textContent = 'You are on the latest version.'; }
-  else if (manual) $('#updMsg').textContent = r.message;
+  updDone(r, manual);
+  if (r.state === 'available') { updInfo = r; showUpdate(r); }
+  else if (r.state === 'uptodate' && manual) toast('You are on the latest version');
+  else if (r.state === 'error' && manual) toast(r.message);
 }
+function showUpdate(r) {
+  $('#updTitle').textContent = `Update ${r.version} available`;
+  $('#updMeta').textContent = `You have ${$('#ver').textContent.replace(/^v/i, '') || 'older'} · ${[fmtMB(r.size), r.portable ? 'Portable build' : 'Installer'].filter(Boolean).join(' · ')}`;
+  $('#updNotes').textContent = r.notes || '';
+  $('#updProg').hidden = true; $('#updStat').textContent = '';
+  $('#updGo').disabled = false; $('#updGo').textContent = r.portable ? 'Download' : 'Download & install';
+  $('#updLater').disabled = false;
+  if (!$('#dlgUpd').open) $('#dlgUpd').showModal();
+}
+$('#updLater').onclick = () => { if (!updBusy) $('#dlgUpd').close(); };
+$('#updPage').onclick = () => updInfo && window.f2l.openExternal(updInfo.page || updInfo.url);
+$('#updGo').onclick = async () => {
+  if (!updInfo || updBusy) return;
+  if (!updInfo.name) { window.f2l.openExternal(updInfo.page || updInfo.url); return; }
+  updBusy = true; $('#updGo').disabled = true; $('#updLater').disabled = true;
+  $('#updProg').hidden = false; $('#updStat').textContent = 'Starting…';
+  const r = await window.f2l.downloadUpdate();
+  updBusy = false;
+  if (r.ok) { $('#updStat').textContent = r.portable ? 'Downloaded — new exe shown in folder. Close this app and run it.' : 'Launching installer…'; $('#updLater').disabled = false; }
+  else { $('#updStat').textContent = r.message; $('#updGo').disabled = false; $('#updGo').textContent = 'Retry'; $('#updLater').disabled = false; }
+};
+window.f2l.onUpdateProgress(p => {
+  const pct = p.total ? Math.min(100, p.got / p.total * 100) : 0;
+  $('#updProg').firstElementChild.style.width = pct + '%';
+  $('#updStat').textContent = `${fmtMB(p.got)}${p.total ? ' / ' + fmtMB(p.total) + ` (${pct.toFixed(0)}%)` : ''}`;
+});
+window.f2l.lastUpdateCheck().then(t => { if (t) $('#updMsg').textContent = `Last checked ${ago(t)}`; });
 $('#btnUpdate').onclick = () => doUpdate(true);
 
 // ----- YouTube tab (same flow as the Android app: video / audio picker, playlists, "My YouTube") -----
