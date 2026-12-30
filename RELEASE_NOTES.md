@@ -1,3 +1,4 @@
-🔔 In-app update check like the Android app: version, release notes and size in a dialog
-⬇️ One-click "Download & install" with live progress (Portable build saves the new exe and shows it)
-🕒 "Last checked" time in Settings + silent auto-check on startup
+💎 New Liquid Glass look (matches Android): real backdrop blur, glass edges, soft shadows
+🎨 Color themes: OceanMint, Aurora, Sunset + AMOLED black (Settings)
+📊 Live hero card: total speed, overall progress, active/queued/done counts
+🌊 Drifting background glow

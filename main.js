@@ -27,6 +27,8 @@ const DEFAULT_SETTINGS = () => ({
   autoResume: true,
   notifications: true,
   theme: 'dark',
+  accentTheme: 'ocean',
+  amoled: false,
   autoUpdateCheck: true,
   lastUpdateCheck: 0,
   btEnabled: true,
@@ -604,6 +606,8 @@ function registerIpc() {
     clean.retryAttempts = Math.min(Math.max(+(clean.retryAttempts ?? settings.retryAttempts), 0), 10);
     clean.maxConcurrent = Math.min(Math.max(+(clean.maxConcurrent ?? settings.maxConcurrent), 1), 10);
     if ('speedLimitKBps' in clean) clean.speedLimitKBps = Math.max(0, Math.round(+clean.speedLimitKBps || 0));
+    if ('accentTheme' in clean && !['ocean', 'aurora', 'sunset'].includes(clean.accentTheme)) clean.accentTheme = 'ocean';
+    if ('amoled' in clean) clean.amoled = !!clean.amoled;
     for (const k of ['qbitUrl', 'qbitUser', 'qbitPass']) if (k in clean) clean[k] = String(clean[k] || '').trim();
     settings = { ...settings, ...clean }; engine.setLimit(settings.speedLimitKBps); qb.reset(); saveSoon(); pump(); return settings;
   });

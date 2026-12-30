@@ -83,13 +83,19 @@ function renderList() {
 
   const c = t => items.filter(i => t === 'all' || (t === 'active' ? ['DOWNLOADING', 'QUEUED', 'PAUSED'].includes(i.status) : t === 'completed' ? i.status === 'COMPLETED' : i.status === 'FAILED')).length;
   for (const t of ['all', 'active', 'completed', 'failed']) $('#c-' + t).textContent = c(t);
-  // live summary bar
+  // live hero card (same idea as the Android Home card)
   const act = items.filter(x => x.status === 'DOWNLOADING');
   const live = $('#live');
   if (act.length) {
     const sp = act.reduce((a, x) => a + (x.speed > 0 ? x.speed : 0), 0);
-    if (live.hidden || !live.firstChild) live.innerHTML = '<i class="dot"></i><b id="liveN"></b><span id="liveS"></span>';
-    $('#liveN').textContent = act.length + ' downloading'; $('#liveS').textContent = fmtBytes(sp) + '/s'; live.hidden = false;
+    const tot = act.reduce((a, x) => a + (x.totalBytes > 0 ? x.totalBytes : 0), 0), got = act.reduce((a, x) => a + (x.downloadedBytes > 0 ? x.downloadedBytes : 0), 0);
+    const pct = tot > 0 ? Math.min(100, got / tot * 100) : 0;
+    if (live.hidden || !live.querySelector('#liveS')) live.innerHTML = '<div class="live-top"><i class="dot"></i><span>Live</span><em id="liveC"></em></div><div class="live-big"><b id="liveS"></b><small>/s</small><strong id="liveP"></strong></div><div class="live-bar" id="liveBar"><div></div></div>';
+    $('#liveS').textContent = fmtBytes(sp);
+    $('#liveC').textContent = `${act.length} active · ${items.filter(x => x.status === 'QUEUED').length} queued · ${items.filter(x => x.status === 'COMPLETED').length} done`;
+    $('#liveP').textContent = tot > 0 ? Math.round(pct) + '%' : '';
+    $('#liveBar').hidden = tot <= 0; $('#liveBar').firstChild.style.width = pct + '%';
+    live.hidden = false;
   } else live.hidden = true;
   $('#totalSpeed').textContent = fmtBytes(items.reduce((a, i) => a + (i.status === 'DOWNLOADING' && i.speed > 0 ? i.speed : 0), 0)) + '/s';
   if (detailId) renderDetail();
@@ -274,7 +280,12 @@ document.addEventListener('drop', async e => {
 });
 
 // ----- settings -----
-function applyTheme() { document.body.dataset.theme = settings.theme === 'light' ? 'light' : 'dark'; }
+function applyTheme() {
+  const b = document.body;
+  b.dataset.theme = settings.theme === 'light' ? 'light' : 'dark';
+  b.dataset.accent = settings.accentTheme || 'ocean';
+  b.classList.toggle('amoled', !!settings.amoled && settings.theme !== 'light');
+}
 function fillSettings() {
   $('#folderPath').textContent = settings.folder;
   $('#setLimit').value = String(settings.speedLimitKBps || 0);
@@ -283,6 +294,7 @@ function fillSettings() {
   $('#setBt').checked = settings.btEnabled !== false; $('#setQb').checked = !!settings.qbitEnabled; $('#qbBox').hidden = !settings.qbitEnabled;
   for (const [id, k] of [['#setQbUrl', 'qbitUrl'], ['#setQbUser', 'qbitUser'], ['#setQbPass', 'qbitPass']]) if (document.activeElement !== $(id)) $(id).value = settings[k] || '';
   $('#setYtQ').value = settings.ytQuality || '1080'; $('#setTheme').checked = settings.theme === 'light'; $('#setUpd').checked = settings.autoUpdateCheck;
+  $('#setAccent').value = settings.accentTheme || 'ocean'; $('#setAmoled').checked = !!settings.amoled;
   applyTheme();
 }
 async function save(patch) { settings = await window.f2l.setSettings(patch); fillSettings(); }
@@ -308,6 +320,8 @@ $('#btnQbTest').onclick = async () => {
 $('#setYtQ').onchange = e => save({ ytQuality: e.target.value });
 $('#setAuto').onchange = e => save({ autoResume: e.target.checked });
 $('#setNotif').onchange = e => save({ notifications: e.target.checked });
+$('#setAccent').onchange = e => save({ accentTheme: e.target.value });
+$('#setAmoled').onchange = e => save({ amoled: e.target.checked });
 $('#setTheme').onchange = e => save({ theme: e.target.checked ? 'light' : 'dark' });
 $('#setUpd').onchange = e => save({ autoUpdateCheck: e.target.checked });
 const fmtMB = b => b > 0 ? (b >= 1073741824 ? (b / 1073741824).toFixed(2) + ' GB' : (b / 1048576).toFixed(1) + ' MB') : '';

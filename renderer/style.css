@@ -161,3 +161,74 @@ nav button.ytnav span{display:flex;align-items:center;gap:8px}
 .upd-notes{max-height:220px;overflow:auto;white-space:pre-wrap;font:13px/1.5 inherit;background:var(--s2);border-radius:10px;padding:10px 12px;margin:10px 0}
 .upd-notes:empty{display:none}
 #updProg{margin:10px 0 4px}
+
+/* ===== v3.11 Liquid Glass (matches Android v3.11.0) ===== */
+body[data-accent=aurora]{--bg:#0B1020;--s1:#121A36;--s2:#1B2347;--tx:#ECEFFF;--tx2:#9CA6D6;--acc:#8B7CFF;--acc2:#C026D3;--b1:#4F46E5;--b2:#C026D3;--b3:#0EA5E9}
+body[data-accent=sunset]{--bg:#1A0B1E;--s1:#2A1230;--s2:#3B1A40;--tx:#FFF1E6;--tx2:#D1A89A;--acc:#FB923C;--acc2:#E11D48;--b1:#F97316;--b2:#E11D48;--b3:#7C3AED}
+body[data-accent=aurora][data-theme=light]{--bg:#F4F3FF;--s1:#fff;--s2:#E7E5FB;--tx:#1A1740;--tx2:#5B5890}
+body[data-accent=sunset][data-theme=light]{--bg:#FFF6F0;--s1:#fff;--s2:#FDE6D8;--tx:#3A1A12;--tx2:#8A5A4A}
+body{--b1:#0891B2;--b2:#3B82F6;--b3:#10B981;--gl-hi:rgba(255,255,255,.16);--gl-lo:rgba(255,255,255,.04);--rim-a:rgba(255,255,255,.55);--rim-b:rgba(255,255,255,.06);--rim-c:rgba(255,255,255,.26);--sheen:rgba(255,255,255,.10);--shadow:0 10px 30px rgba(0,0,0,.35)}
+body[data-theme=light]{--gl-hi:rgba(255,255,255,.78);--gl-lo:rgba(255,255,255,.40);--rim-a:rgba(255,255,255,.95);--rim-b:rgba(255,255,255,.25);--rim-c:rgba(255,255,255,.6);--sheen:rgba(255,255,255,.4);--shadow:0 10px 30px rgba(20,60,80,.15)}
+body.amoled{--bg:#000;--s1:#0A0A0A;--s2:#151515}
+.g1{background:var(--b1)}.g3{background:var(--b2)}.g2{background:var(--b3)}
+.glow{opacity:.5;animation:drift 12s ease-in-out infinite alternate}
+.g2{animation-duration:15s}.g3{animation-duration:18s;animation-direction:alternate-reverse}
+@keyframes drift{from{transform:translate(-30px,-20px)}to{transform:translate(40px,30px)}}
+body.amoled .glow{opacity:.35}
+
+/* glass recipe: translucent gradient fill + real backdrop blur + specular rim + top sheen */
+.side,.card,.panel,.live,.ytpage,.totals,dialog,.toast{
+  background:linear-gradient(135deg,var(--gl-hi),var(--gl-lo));
+  -webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);
+  border:0;position:relative;box-shadow:var(--shadow),inset 0 1px 0 var(--sheen)
+}
+.side::before,.card::before,.panel::before,.live::before,.ytpage::before,.totals::before,dialog::before,.toast::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;
+  background:linear-gradient(135deg,var(--rim-a),var(--rim-b) 45%,var(--rim-c));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude
+}
+.card::after,.live::after{content:"";position:absolute;left:0;right:0;top:0;height:42%;border-radius:inherit;background:linear-gradient(var(--sheen),transparent);pointer-events:none}
+.card>*,.live>*{position:relative;z-index:1}
+.side{margin:12px 0 12px 12px;border-radius:26px;height:calc(100vh - 24px);border-right:0}
+.card{border-radius:22px;overflow:hidden}
+.panel{border-radius:22px}
+.row{border-color:rgba(255,255,255,.07)}
+dialog{border-radius:26px;background:linear-gradient(135deg,var(--s2),var(--s1));-webkit-backdrop-filter:none;backdrop-filter:none}
+dialog::backdrop{backdrop-filter:blur(10px) saturate(1.2);background:rgba(0,0,0,.4)}
+.toast{border-radius:18px;background:var(--s2)}
+.card:hover{border-color:transparent;box-shadow:0 14px 36px rgba(0,0,0,.4),0 0 0 1px color-mix(in srgb,var(--acc) 55%,transparent),inset 0 1px 0 var(--sheen)}
+
+/* nav = glass lens */
+nav button{border-radius:16px;transition:background .25s,color .25s,transform .2s cubic-bezier(.3,1.6,.5,1)}
+nav button:hover{background:rgba(255,255,255,.08)}
+nav button:active{transform:scale(.96)}
+nav button.on{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 38%,transparent),color-mix(in srgb,var(--acc) 14%,transparent));color:var(--acc);box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px color-mix(in srgb,var(--acc) 25%,transparent)}
+body[data-theme=light] nav button.on{color:var(--tx)}
+
+/* controls */
+.btn,.chip,.ic,.txt,select,input:not([type=checkbox]):not([type=range]){background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.16);border-radius:14px}
+body[data-theme=light] .btn,body[data-theme=light] .txt,body[data-theme=light] select{background:rgba(255,255,255,.7);border-color:rgba(0,0,0,.1)}
+.btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:0;box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 40%,transparent),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn.danger{background:var(--err)}
+.btn:active{transform:scale(.97)}
+.chip.on{background:color-mix(in srgb,var(--acc) 28%,transparent);border-color:var(--acc)}
+.badge.DOWNLOADING{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
+.ic:hover{background:var(--acc)}
+input[type=checkbox].sw:checked{background:var(--acc)}
+.prog{background:rgba(255,255,255,.10)}
+.prog>div{background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.COMPLETED .prog>div{background:var(--ok)}.FAILED .prog>div{background:var(--err)}.PAUSED .prog>div,.QUEUED .prog>div{background:var(--warn)}
+.empty img{filter:drop-shadow(0 10px 30px color-mix(in srgb,var(--acc) 45%,transparent))}
+
+/* live hero card */
+.live{display:block;margin:0 24px 12px;padding:16px 20px;border-radius:26px;font-size:13px}
+.live-top{display:flex;align-items:center;gap:8px;color:var(--tx2)}
+.live-top em{margin-left:auto;font-style:normal}
+.live-big{display:flex;align-items:flex-end;gap:4px;margin-top:6px}
+.live-big b{font-size:34px;line-height:1.1;letter-spacing:-.5px}
+.live-big small{color:var(--acc);font-size:16px;padding-bottom:5px}
+.live-big strong{margin-left:auto;font-size:18px}
+.live-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.12);margin-top:12px;overflow:hidden}
+.live-bar>div{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--acc),var(--b2));transition:width .4s}
+.live .dot{background:var(--acc)}
+@media (max-width:900px){.side{margin:8px 0 8px 8px;height:calc(100vh - 16px)}}
